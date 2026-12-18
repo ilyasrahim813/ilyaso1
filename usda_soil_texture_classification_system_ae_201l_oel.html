@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USDA Soil Texture Classification System | AE-201L OEL</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f4f7f5;
+      color: #1f2933;
+    }
+    .tab-btn.active {
+      background-color: #1b4332;
+      color: #ffffff;
+      border-color: #1b4332;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    canvas#triangleCanvas {
+      cursor: crosshair;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-[#1b4332] text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">
+          UET Peshawar &bull; Dept. of Agricultural Engineering &bull; AE-201L OEL (Fall-2026)
+        </p>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
+          USDA Soil Texture Classification System
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-800/80 border border-emerald-600/50 text-emerald-100">
+          12 USDA Classes
+        </span>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-800/80 border border-emerald-600/50 text-emerald-100">
+          Deadline: 8 Jan 2027
+        </span>
+        <span id="headerCountBadge" class="px-2.5 py-1 rounded-full bg-white text-[#1b4332] font-semibold">
+          0 Samples Logged
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto">
+      <button type="button" data-tab="classifier" class="tab-btn active whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 transition">
+        Classifier &amp; Triangle
+      </button>
+      <button type="button" data-tab="batch" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition">
+        Batch File Import
+      </button>
+      <button type="button" data-tab="history" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition">
+        Session History &amp; Export
+      </button>
+      <button type="button" data-tab="reference" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition">
+        USDA Reference &amp; Verification
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- TAB 1: CLASSIFIER & INTERACTIVE TRIANGLE -->
+    <section id="tab-classifier" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Controls -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-bold text-[#1b4332]">Soil Sample Input</h2>
+              <button type="button" id="presetLoamBtn" class="text-xs font-medium text-[#2d6a4f] hover:underline">
+                Reset to Loam (40/40/20)
+              </button>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label for="sampleIdInput" class="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">
+                  Sample ID
+                </label>
+                <input id="sampleIdInput" type="text" placeholder="e.g., S-01 (auto-assigned if blank)"
+                  class="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]" />
+              </div>
+
+              <!-- Sand -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sandInput" class="text-sm font-medium text-gray-800">Sand % <span class="text-xs text-gray-500">(0.05 – 2.0 mm)</span></label>
+                  <input id="sandInput" type="number" step="0.01" min="-100" max="200" value="40"
+                    class="w-24 px-2 py-1 text-right text-sm font-semibold rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]" />
+                </div>
+                <input id="sandSlider" type="range" min="0" max="100" step="1" value="40"
+                  class="w-full accent-amber-600" />
+              </div>
+
+              <!-- Silt -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="siltInput" class="text-sm font-medium text-gray-800">Silt % <span class="text-xs text-gray-500">(0.002 – 0.05 mm)</span></label>
+                  <input id="siltInput" type="number" step="0.01" min="-100" max="200" value="40"
+                    class="w-24 px-2 py-1 text-right text-sm font-semibold rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]" />
+                </div>
+                <input id="siltSlider" type="range" min="0" max="100" step="1" value="40"
+                  class="w-full accent-emerald-600" />
+              </div>
+
+              <!-- Clay -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="clayInput" class="text-sm font-medium text-gray-800">Clay % <span class="text-xs text-gray-500">(&lt; 0.002 mm)</span></label>
+                  <input id="clayInput" type="number" step="0.01" min="-100" max="200" value="20"
+                    class="w-24 px-2 py-1 text-right text-sm font-semibold rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]" />
+                </div>
+                <input id="claySlider" type="range" min="0" max="100" step="1" value="20"
+                  class="w-full accent-rose-700" />
+              </div>
+
+              <!-- Optional Gravel Normalization -->
+              <div class="pt-2 border-t border-gray-100">
+                <label class="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">
+                  <input id="gravelToggle" type="checkbox" class="rounded accent-[#1b4332]" />
+                  <span>Enable Gravel Correction (Extra Feature: &gt; 2.0 mm fraction)</span>
+                </label>
+                <div id="gravelPanel" class="hidden mt-2 flex items-center justify-between gap-3 bg-emerald-50/70 p-2.5 rounded-lg border border-emerald-200/60">
+                  <span class="text-xs text-emerald-900">Gravel % (excluded from triangle):</span>
+                  <input id="gravelInput" type="number" min="0" max="99" step="0.1" value="0"
+                    class="w-20 px-2 py-1 text-right text-xs font-semibold rounded border border-emerald-300 focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Validation Status Bar -->
+              <div id="validationBox" class="p-3 rounded-lg border text-sm flex items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-900">
+                <div>
+                  <span class="font-semibold">Total: <span id="totalPctText">100.00%</span></span>
+                  <span id="validationMsg" class="block text-xs mt-0.5">Valid input — ready to classify.</span>
+                </div>
+                <button type="button" id="autoBalanceBtn" class="hidden px-2.5 py-1 text-xs font-semibold rounded bg-amber-600 text-white hover:bg-amber-700 whitespace-nowrap">
+                  Auto-Balance
+                </button>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="addSampleBtn" class="flex-1 px-4 py-2.5 rounded-lg bg-[#1b4332] hover:bg-[#143326] text-white text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                  Classify &amp; Save to Session
+                </button>
+                <button type="button" id="testInvalidBtn" class="px-3 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-medium transition">
+                  Demo Error (110%)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Result Card -->
+          <div id="resultCard" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Classification Result</p>
+            <div class="flex items-baseline justify-between mt-1 gap-2">
+              <h3 id="resultClassName" class="text-2xl font-bold text-[#1b4332]">Loam</h3>
+              <span id="resultGroupBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                Medium-textured
+              </span>
+            </div>
+            <p id="resultNote" class="text-sm text-gray-700 mt-2 leading-relaxed">
+              Balanced mineral soil with moderate water-holding capacity, good aeration, and easy workability. Supports the widest range of agricultural crops.
+            </p>
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-gray-100 text-center">
+              <div class="bg-amber-50 rounded-lg p-2">
+                <p class="text-[11px] font-medium text-amber-800 uppercase">Sand</p>
+                <p id="resSandVal" class="text-sm font-bold text-amber-900">40.0%</p>
+              </div>
+              <div class="bg-emerald-50 rounded-lg p-2">
+                <p class="text-[11px] font-medium text-emerald-800 uppercase">Silt</p>
+                <p id="resSiltVal" class="text-sm font-bold text-emerald-900">40.0%</p>
+              </div>
+              <div class="bg-rose-50 rounded-lg p-2">
+                <p class="text-[11px] font-medium text-rose-800 uppercase">Clay</p>
+                <p id="resClayVal" class="text-sm font-bold text-rose-900">20.0%</p>
+              </div>
+            </div>
+            <p class="text-xs text-gray-500 mt-3">
+              <span class="font-semibold text-gray-700">Field-feel clue:</span>
+              <span id="resultFeelClue">Forms a ball that can be handled without breaking; slightly gritty yet smooth.</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Interactive USDA Soil Textural Triangle -->
+        <div class="lg:col-span-7">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 h-full flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-bold text-[#1b4332]">Interactive USDA Soil Textural Triangle</h2>
+                <p class="text-xs text-gray-500">Click or drag anywhere inside the triangle to inspect a soil composition live.</p>
+              </div>
+              <span id="triangleHoverReadout" class="text-xs font-mono px-2.5 py-1 rounded bg-gray-100 text-gray-700">
+                Sand 40% | Silt 40% | Clay 20%
+              </span>
+            </div>
+            <div class="flex-1 flex items-center justify-center bg-slate-50/60 rounded-lg border border-gray-100 p-2">
+              <canvas id="triangleCanvas" width="640" height="560" class="w-full max-w-[600px] h-auto"></canvas>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-3 text-[11px] text-gray-600">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span> Sand Axis (Bottom, right→left)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Silt Axis (Right, top→bottom)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-700"></span> Clay Axis (Left, bottom→top)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BATCH FILE IMPORT -->
+    <section id="tab-batch" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-[#1b4332]">Batch Classification from CSV / TXT File</h2>
+            <p class="text-xs text-gray-500">Format per line: <code class="bg-gray-100 px-1 rounded">SampleID, Sand%, Silt%, Clay%</code>. Lines starting with <code class="bg-gray-100 px-1 rounded">#</code> or blank lines are skipped.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer px-3 py-2 rounded-lg border border-[#1b4332] text-[#1b4332] hover:bg-emerald-50 text-xs font-semibold transition">
+              Upload .txt / .csv
+              <input id="batchFileInput" type="file" accept=".txt,.csv" class="hidden" />
+            </label>
+            <button type="button" id="loadSampleBatchBtn" class="px-3 py-2 rounded-lg bg-[#2d6a4f] hover:bg-[#1b4332] text-white text-xs font-semibold transition">
+              Load 16-Row Demo Dataset
+            </button>
+          </div>
+        </div>
+
+        <textarea id="batchTextarea" rows="8" placeholder="S-01, 90, 6, 4&#10;S-02, 40, 40, 20&#10;BAD-1, 50, 40, 20"
+          class="w-full p-3 text-sm font-mono rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#2d6a4f]"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+          <button type="button" id="processBatchBtn" class="px-4 py-2 rounded-lg bg-[#1b4332] hover:bg-[#143326] text-white text-sm font-semibold transition">
+            Validate &amp; Classify Batch
+          </button>
+          <span id="batchSummaryText" class="text-xs text-gray-600">No batch processed yet.</span>
+        </div>
+      </div>
+
+      <div id="batchResultsCard" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 hidden">
+        <h3 class="text-sm font-bold text-[#1b4332] mb-3">Batch Processing Log</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-[#1b4332] text-white text-left">
+                <th class="px-3 py-2 font-semibold rounded-tl-lg">Sample ID</th>
+                <th class="px-3 py-2 font-semibold text-right">Sand %</th>
+                <th class="px-3 py-2 font-semibold text-right">Silt %</th>
+                <th class="px-3 py-2 font-semibold text-right">Clay %</th>
+                <th class="px-3 py-2 font-semibold">USDA Class / Validation Status</th>
+                <th class="px-3 py-2 font-semibold rounded-tr-lg">Status</th>
+              </tr>
+            </thead>
+            <tbody id="batchResultsBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SESSION HISTORY & EXPORT -->
+    <section id="tab-history" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-[#1b4332]">Session Classified Samples</h2>
+            <p class="text-xs text-gray-500">All valid samples classified in this session are stored in memory (plus browser localStorage when available).</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="filterClassSelect" class="px-3 py-2 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 focus:outline-none">
+              <option value="ALL">All Classes</option>
+            </select>
+            <button type="button" id="exportCsvBtn" class="px-3 py-2 rounded-lg bg-[#2d6a4f] hover:bg-[#1b4332] text-white text-xs font-semibold transition">
+              Export CSV
+            </button>
+            <button type="button" id="exportTxtBtn" class="px-3 py-2 rounded-lg border border-[#1b4332] text-[#1b4332] hover:bg-emerald-50 text-xs font-semibold transition">
+              Export TXT Report
+            </button>
+            <button type="button" id="clearHistoryBtn" class="px-3 py-2 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-[#1b4332] text-white text-left">
+                <th class="px-3 py-2 font-semibold rounded-tl-lg">Sample ID</th>
+                <th class="px-3 py-2 font-semibold text-right">Sand %</th>
+                <th class="px-3 py-2 font-semibold text-right">Silt %</th>
+                <th class="px-3 py-2 font-semibold text-right">Clay %</th>
+                <th class="px-3 py-2 font-semibold">USDA Textural Class</th>
+                <th class="px-3 py-2 font-semibold">Source</th>
+                <th class="px-3 py-2 font-semibold text-right rounded-tr-lg">Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-gray-100">
+              <tr>
+                <td colspan="7" class="px-3 py-8 text-center text-gray-500 text-sm">
+                  No samples logged yet. Classify a soil sample or load the 16-row demo dataset in Batch File Import.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: USDA REFERENCE & VERIFICATION -->
+    <section id="tab-reference" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-[#1b4332]">Exhaustive USDA Triangle Verification (5,151 Integer Points)</h2>
+            <p class="text-xs text-gray-500">Test every integer combination where Sand + Silt + Clay = 100% directly in the browser to prove zero gaps or unclassified regions.</p>
+          </div>
+          <button type="button" id="runVerifyBtn" class="px-4 py-2 rounded-lg bg-[#1b4332] hover:bg-[#143326] text-white text-xs font-semibold transition whitespace-nowrap">
+            Run Live Verification
+          </button>
+        </div>
+        <div id="verifyOutputBox" class="hidden p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-950"></div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+        <h2 class="text-base font-bold text-[#1b4332] mb-3">12 USDA Soil Textural Classes &amp; Exact Boundary Equations</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-[#1b4332] text-white text-left">
+                <th class="px-3 py-2 font-semibold rounded-tl-lg">Class</th>
+                <th class="px-3 py-2 font-semibold">Texture Group</th>
+                <th class="px-3 py-2 font-semibold">Exact NRCS Boundary Condition</th>
+                <th class="px-3 py-2 font-semibold rounded-tr-lg">Agricultural Note</th>
+              </tr>
+            </thead>
+            <tbody id="refTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-gray-200 py-3 px-4 text-center text-xs text-gray-500">
+    AE-201L Computer Programming Lab (OEL) &bull; University of Engineering &amp; Technology, Peshawar &bull; Pure HTML/CSS/JS Interactive Companion
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden opacity-0 pointer-events-none px-4 py-2.5 rounded-lg bg-[#1b4332] text-white text-sm font-medium shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT USDA NRCS SOIL TEXTURE CLASSIFICATION LOGIC
+    // =========================================================================
+    const USDA_CLASSES = [
+      { name: "Sand", group: "Coarse", color: "#f6bd60", rule: "Silt + 1.5×Clay < 15", note: "Very rapid drainage; low water & nutrient retention.", feel: "Gritty; does not hold together when squeezed." },
+      { name: "Loamy Sand", group: "Coarse", color: "#f4a261", rule: "Silt + 1.5×Clay ≥ 15 and Silt + 2×Clay < 30", note: "Rapid drainage with slightly better retention than pure sand.", feel: "Very gritty; forms a weak ball that crumbles easily." },
+      { name: "Sandy Loam", group: "Moderately coarse", color: "#e9c46a", rule: "(7 ≤ Clay < 20, Sand > 52, Silt + 2×Clay ≥ 30) or (Clay < 7, Silt < 50, Silt + 2×Clay ≥ 30)", note: "Easy to till; good drainage and moderate water retention.", feel: "Gritty with slight cohesion; weak short ribbon." },
+      { name: "Loam", group: "Medium", color: "#84a98c", rule: "7 ≤ Clay < 27, 28 ≤ Silt < 50, Sand ≤ 52", note: "Balanced aeration, moisture retention, and fertility for most crops.", feel: "Forms a ball that can be handled without breaking." },
+      { name: "Silt Loam", group: "Medium", color: "#a3b18a", rule: "(Silt ≥ 50, 12 ≤ Clay < 27) or (50 ≤ Silt < 80, Clay < 12)", note: "High fertility and moisture retention; prone to crusting if wet.", feel: "Smooth and floury when dry; short fragile ribbon." },
+      { name: "Silt", group: "Medium / Silty", color: "#cddafd", rule: "Silt ≥ 80 and Clay < 12", note: "Very fine and smooth; high moisture retention, easily eroded.", feel: "Very floury and silky; will not form a ribbon." },
+      { name: "Sandy Clay Loam", group: "Moderately fine", color: "#d4a373", rule: "20 ≤ Clay < 35, Silt < 28, Sand > 45", note: "Drains faster than clay loam; watch for surface crusting.", feel: "Gritty and sticky; forms a firm ball." },
+      { name: "Clay Loam", group: "Moderately fine", color: "#b5838d", rule: "27 ≤ Clay < 40, 20 < Sand ≤ 45", note: "Holds moisture and nutrients well; avoid tillage when wet.", feel: "Sticky; forms a thin ribbon 1–2 inches long." },
+      { name: "Silty Clay Loam", group: "Moderately fine", color: "#8ecae6", rule: "27 ≤ Clay < 40, Sand ≤ 20", note: "Rich in nutrients with slower drainage; compacts easily.", feel: "Smooth and sticky; distinct fingerprint and 1–2 in ribbon." },
+      { name: "Sandy Clay", group: "Fine", color: "#c97b63", rule: "Clay ≥ 35 and Sand > 45", note: "Heavy when wet and hard when dry; drains faster than pure clay.", feel: "Very sticky yet noticeably gritty." },
+      { name: "Silty Clay", group: "Fine", color: "#6d9dc5", rule: "Clay ≥ 40 and Silt ≥ 40", note: "Very sticky when wet with very slow drainage and high capacity.", feel: "Smooth, very sticky, forms >2 in ribbon." },
+      { name: "Clay", group: "Fine", color: "#9e2a2b", rule: "Clay ≥ 40, Sand ≤ 45, Silt < 40", note: "Shrinks and cracks when dry; very high water & nutrient capacity.", feel: "Extremely sticky and plastic; long flexible ribbon (>2 in)." }
+    ];
+
+    const CLASS_MAP = {};
+    USDA_CLASSES.forEach(c => { CLASS_MAP[c.name] = c; });
+
+    function classifyUSDASoil(sand, silt, clay) {
+      if ((silt + 1.5 * clay) < 15) return "Sand";
+      if ((silt + 1.5 * clay) >= 15 && (silt + 2 * clay) < 30) return "Loamy Sand";
+      if (
+        (clay >= 7 && clay < 20 && sand > 52 && (silt + 2 * clay) >= 30) ||
+        (clay < 7 && silt < 50 && (silt + 2 * clay) >= 30)
+      ) return "Sandy Loam";
+      if (clay >= 7 && clay < 27 && silt >= 28 && silt < 50 && sand <= 52) return "Loam";
+      if (
+        (silt >= 50 && clay >= 12 && clay < 27) ||
+        (silt >= 50 && silt < 80 && clay < 12)
+      ) return "Silt Loam";
+      if (silt >= 80 && clay < 12) return "Silt";
+      if (clay >= 20 && clay < 35 && silt < 28 && sand > 45) return "Sandy Clay Loam";
+      if (clay >= 27 && clay < 40 && sand > 20 && sand <= 45) return "Clay Loam";
+      if (clay >= 27 && clay < 40 && sand <= 20) return "Silty Clay Loam";
+      if (clay >= 35 && sand > 45) return "Sandy Clay";
+      if (clay >= 40 && silt >= 40) return "Silty Clay";
+      if (clay >= 40 && sand <= 45 && silt < 40) return "Clay";
+      return "Unclassified";
+    }
+
+    function validatePercentages(sand, silt, clay) {
+      if (isNaN(sand) || isNaN(silt) || isNaN(clay)) {
+        return { valid: false, message: "All three values must be numeric." };
+      }
+      if (sand < 0 || sand > 100) return { valid: false, message: "Sand percentage must be between 0 and 100." };
+      if (silt < 0 || silt > 100) return { valid: false, message: "Silt percentage must be between 0 and 100." };
+      if (clay < 0 || clay > 100) return { valid: false, message: "Clay percentage must be between 0 and 100." };
+      const total = sand + silt + clay;
+      if (Math.abs(total - 100.0) > 0.01) {
+        return { valid: false, message: `Total is ${total.toFixed(2)}%. Sand + Silt + Clay must equal 100%.` };
+      }
+      return { valid: true, message: "Valid input — ready to classify." };
+    }
+
+    // =========================================================================
+    // 2. SESSION STATE & STORAGE
+    // =========================================================================
+    let records = [];
+    const STORAGE_KEY = "ae201l_oel_soil_records_v1";
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) records = JSON.parse(saved);
+    } catch (e) { /* sandbox storage fallback */ }
+
+    function persistRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) { /* ignore */ }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.className = `toast px-4 py-2.5 rounded-lg text-white text-sm font-medium shadow-lg ${isError ? "bg-rose-700" : "bg-[#1b4332]"}`;
+      toast.classList.remove("hidden", "opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 260);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE TRIANGLE CANVAS RENDERING (EXACT USDA REGIONS)
+    // =========================================================================
+    const canvas = document.getElementById("triangleCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    const PAD_X = 72;
+    const PAD_TOP = 38;
+    const PAD_BOTTOM = 68;
+    const SIDE = W - 2 * PAD_X;
+    const TRI_H = SIDE * Math.sqrt(3) / 2;
+
+    // Vertices: Top = 100% Clay, Bottom-Left = 100% Sand, Bottom-Right = 100% Silt
+    const TOP = { x: W / 2, y: PAD_TOP };
+    const BL = { x: PAD_X, y: PAD_TOP + TRI_H };
+    const BR = { x: W - PAD_X, y: PAD_TOP + TRI_H };
+
+    function soilToXY(sand, silt, clay) {
+      const s = sand / 100;
+      const si = silt / 100;
+      const c = clay / 100;
+      return {
+        x: s * BL.x + si * BR.x + c * TOP.x,
+        y: s * BL.y + si * BR.y + c * TOP.y
+      };
+    }
+
+    function xyToSoil(x, y) {
+      const det = (BR.y - TOP.y) * (BL.x - TOP.x) + (TOP.x - BR.x) * (BL.y - TOP.y);
+      const s = ((BR.y - TOP.y) * (x - TOP.x) + (TOP.x - BR.x) * (y - TOP.y)) / det;
+      const si = ((TOP.y - BL.y) * (x - TOP.x) + (BL.x - TOP.x) * (y - TOP.y)) / det;
+      const c = 1 - s - si;
+      if (s < -0.001 || si < -0.001 || c < -0.001) return null;
+      const cs = Math.max(0, Math.min(1, s));
+      const csi = Math.max(0, Math.min(1, si));
+      const cc = Math.max(0, Math.min(1, c));
+      const sum = cs + csi + cc;
+      const sand = Math.round((cs / sum) * 100);
+      const silt = Math.round((csi / sum) * 100);
+      const clay = Math.max(0, 100 - sand - silt);
+      return { sand, silt, clay };
+    }
+
+    // Offscreen cached base triangle with mathematically exact pixel-classified regions
+    const baseCanvas = document.createElement("canvas");
+    baseCanvas.width = W;
+    baseCanvas.height = H;
+    const bctx = baseCanvas.getContext("2d");
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function buildBaseTriangle() {
+      bctx.clearRect(0, 0, W, H);
+      const imgData = bctx.createImageData(W, H);
+      const data = imgData.data;
+
+      // Track centroids for class labels
+      const sums = {};
+      USDA_CLASSES.forEach(c => { sums[c.name] = { x: 0, y: 0, count: 0 }; });
+
+      for (let py = Math.floor(PAD_TOP); py <= Math.ceil(BL.y); py++) {
+        for (let px = Math.floor(BL.x); px <= Math.ceil(BR.x); px++) {
+          const soil = xyToSoil(px, py);
+          if (!soil) continue;
+          const cls = classifyUSDASoil(soil.sand, soil.silt, soil.clay);
+          const meta = CLASS_MAP[cls];
+          if (!meta) continue;
+          const [r, g, b] = hexToRgb(meta.color);
+          const idx = (py * W + px) * 4;
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
+          data[idx + 3] = 195;
+
+          sums[cls].x += px;
+          sums[cls].y += py;
+          sums[cls].count++;
+        }
+      }
+      bctx.putImageData(imgData, 0, 0);
+
+      // Subtle 10% grid lines
+      bctx.save();
+      bctx.strokeStyle = "rgba(255,255,255,0.55)";
+      bctx.lineWidth = 1;
+      for (let p = 10; p < 100; p += 10) {
+        // Constant clay
+        let a = soilToXY(100 - p, 0, p);
+        let b = soilToXY(0, 100 - p, p);
+        bctx.beginPath(); bctx.moveTo(a.x, a.y); bctx.lineTo(b.x, b.y); bctx.stroke();
+        // Constant sand
+        a = soilToXY(p, 100 - p, 0);
+        b = soilToXY(p, 0, 100 - p);
+        bctx.beginPath(); bctx.moveTo(a.x, a.y); bctx.lineTo(b.x, b.y); bctx.stroke();
+        // Constant silt
+        a = soilToXY(100 - p, p, 0);
+        b = soilToXY(0, p, 100 - p);
+        bctx.beginPath(); bctx.moveTo(a.x, a.y); bctx.lineTo(b.x, b.y); bctx.stroke();
+      }
+      bctx.restore();
+
+      // Triangle border
+      bctx.beginPath();
+      bctx.moveTo(TOP.x, TOP.y);
+      bctx.lineTo(BL.x, BL.y);
+      bctx.lineTo(BR.x, BR.y);
+      bctx.closePath();
+      bctx.strokeStyle = "#1b4332";
+      bctx.lineWidth = 2.5;
+      bctx.stroke();
+
+      // Axis ticks
+      bctx.font = "600 11px Inter, sans-serif";
+      bctx.fillStyle = "#374151";
+      for (let p = 0; p <= 100; p += 10) {
+        // Sand bottom axis (100 left -> 0 right)
+        const sPt = soilToXY(p, 100 - p, 0);
+        bctx.textAlign = "center";
+        bctx.fillText(String(p), sPt.x, sPt.y + 18);
+
+        // Clay left axis (0 bottom -> 100 top)
+        const cPt = soilToXY(100 - p, 0, p);
+        bctx.textAlign = "right";
+        bctx.fillText(String(p), cPt.x - 10, cPt.y + 4);
+
+        // Silt right axis (0 top -> 100 bottom)
+        const siPt = soilToXY(0, p, 100 - p);
+        bctx.textAlign = "left";
+        bctx.fillText(String(p), siPt.x + 10, siPt.y + 4);
+      }
+
+      // Axis titles
+      bctx.font = "700 13px Inter, sans-serif";
+      bctx.fillStyle = "#b45309";
+      bctx.textAlign = "center";
+      bctx.fillText("SAND (%)", W / 2, BL.y + 42);
+
+      bctx.save();
+      bctx.translate(22, (TOP.y + BL.y) / 2);
+      bctx.rotate(-Math.PI / 3);
+      bctx.fillStyle = "#be123c";
+      bctx.fillText("CLAY (%)", 0, 0);
+      bctx.restore();
+
+      bctx.save();
+      bctx.translate(W - 22, (TOP.y + BR.y) / 2);
+      bctx.rotate(Math.PI / 3);
+      bctx.fillStyle = "#047857";
+      bctx.fillText("SILT (%)", 0, 0);
+      bctx.restore();
+
+      // Region labels
+      const labelAdjust = {
+        "Sand": { dy: 6, short: "Sand" },
+        "Loamy Sand": { dy: 4, short: "Loamy Sand" },
+        "Sandy Loam": { dy: 2, short: "Sandy Loam" },
+        "Loam": { dy: 0, short: "Loam" },
+        "Silt Loam": { dy: 2, short: "Silt Loam" },
+        "Silt": { dy: 4, short: "Silt" },
+        "Sandy Clay Loam": { dy: 0, short: "Sandy Clay\nLoam" },
+        "Clay Loam": { dy: 0, short: "Clay Loam" },
+        "Silty Clay Loam": { dy: 0, short: "Silty Clay\nLoam" },
+        "Sandy Clay": { dy: 0, short: "Sandy\nClay" },
+        "Silty Clay": { dy: 0, short: "Silty\nClay" },
+        "Clay": { dy: -6, short: "Clay" }
+      };
+
+      bctx.textAlign = "center";
+      USDA_CLASSES.forEach(c => {
+        const st = sums[c.name];
+        if (!st || st.count === 0) return;
+        const cx = st.x / st.count;
+        const cy = st.y / st.count + (labelAdjust[c.name].dy || 0);
+        const lines = labelAdjust[c.name].short.split("\n");
+        bctx.font = "700 10.5px Inter, sans-serif";
+        bctx.fillStyle = c.name === "Clay" ? "#ffffff" : "#111827";
+        lines.forEach((line, idx) => {
+          bctx.fillText(line, cx, cy + (idx - (lines.length - 1) / 2) * 12);
+        });
+      });
+    }
+
+    function drawTriangleMarker(sand, silt, clay, isValid) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(baseCanvas, 0, 0);
+
+      if (!isValid) return;
+      const pt = soilToXY(sand, silt, clay);
+
+      // Dashed guide lines to axes
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+
+      const clayEdge = soilToXY(100 - clay, 0, clay);
+      ctx.strokeStyle = "rgba(190,18,60,0.75)";
+      ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(clayEdge.x, clayEdge.y); ctx.stroke();
+
+      const sandEdge = soilToXY(sand, 100 - sand, 0);
+      ctx.strokeStyle = "rgba(180,83,9,0.75)";
+      ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(sandEdge.x, sandEdge.y); ctx.stroke();
+
+      const siltEdge = soilToXY(0, silt, 100 - silt);
+      ctx.strokeStyle = "rgba(4,120,87,0.75)";
+      ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(siltEdge.x, siltEdge.y); ctx.stroke();
+      ctx.restore();
+
+      // Plot marker dot
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#111827";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#1b4332";
+      ctx.fill();
+    }
+
+    // =========================================================================
+    // 4. UI WIRING & LIVE CLASSIFICATION
+    // =========================================================================
+    const sandInput = document.getElementById("sandInput");
+    const siltInput = document.getElementById("siltInput");
+    const clayInput = document.getElementById("clayInput");
+    const sandSlider = document.getElementById("sandSlider");
+    const siltSlider = document.getElementById("siltSlider");
+    const claySlider = document.getElementById("claySlider");
+    const gravelToggle = document.getElementById("gravelToggle");
+    const gravelPanel = document.getElementById("gravelPanel");
+    const gravelInput = document.getElementById("gravelInput");
+
+    function updateClassifierUI() {
+      let sand = parseFloat(sandInput.value);
+      let silt = parseFloat(siltInput.value);
+      let clay = parseFloat(clayInput.value);
+
+      if (gravelToggle.checked) {
+        const gravel = parseFloat(gravelInput.value) || 0;
+        const fineSum = (isNaN(sand) ? 0 : sand) + (isNaN(silt) ? 0 : silt) + (isNaN(clay) ? 0 : clay);
+        if (fineSum > 0 && gravel >= 0 && gravel < 100) {
+          sand = (sand / fineSum) * 100;
+          silt = (silt / fineSum) * 100;
+          clay = (clay / fineSum) * 100;
+        }
+      }
+
+      const rawTotal = (isNaN(sand) ? 0 : sand) + (isNaN(silt) ? 0 : silt) + (isNaN(clay) ? 0 : clay);
+      document.getElementById("totalPctText").textContent = `${rawTotal.toFixed(2)}%`;
+
+      const check = validatePercentages(sand, silt, clay);
+      const box = document.getElementById("validationBox");
+      const msg = document.getElementById("validationMsg");
+      const addBtn = document.getElementById("addSampleBtn");
+      const autoBtn = document.getElementById("autoBalanceBtn");
+
+      if (check.valid) {
+        box.className = "p-3 rounded-lg border text-sm flex items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-900";
+        msg.textContent = gravelToggle.checked ? "Normalized fine-earth fraction — ready to classify." : check.message;
+        addBtn.disabled = false;
+        autoBtn.classList.add("hidden");
+
+        const cls = classifyUSDASoil(sand, silt, clay);
+        const meta = CLASS_MAP[cls] || USDA_CLASSES[3];
+        document.getElementById("resultClassName").textContent = cls;
+        document.getElementById("resultGroupBadge").textContent = `${meta.group}-textured`;
+        document.getElementById("resultNote").textContent = meta.note;
+        document.getElementById("resultFeelClue").textContent = meta.feel;
+        document.getElementById("resSandVal").textContent = `${sand.toFixed(1)}%`;
+        document.getElementById("resSiltVal").textContent = `${silt.toFixed(1)}%`;
+        document.getElementById("resClayVal").textContent = `${clay.toFixed(1)}%`;
+        document.getElementById("triangleHoverReadout").textContent =
+          `Sand ${sand.toFixed(1)}% | Silt ${silt.toFixed(1)}% | Clay ${clay.toFixed(1)}%`;
+        drawTriangleMarker(sand, silt, clay, true);
+      } else {
+        box.className = "p-3 rounded-lg border text-sm flex items-center justify-between gap-2 bg-rose-50 border-rose-200 text-rose-900";
+        msg.textContent = check.message;
+        addBtn.disabled = true;
+        autoBtn.classList.remove("hidden");
+        document.getElementById("resultClassName").textContent = "Invalid Input";
+        document.getElementById("resultGroupBadge").textContent = "Validation Failed";
+        document.getElementById("resultNote").textContent = check.message;
+        drawTriangleMarker(0, 0, 0, false);
+      }
+    }
+
+    function syncSliderToInput(slider, input) {
+      input.value = slider.value;
+      updateClassifierUI();
+    }
+    function syncInputToSlider(input, slider) {
+      const v = parseFloat(input.value);
+      if (!isNaN(v)) slider.value = Math.max(0, Math.min(100, v));
+      updateClassifierUI();
+    }
+
+    sandSlider.addEventListener("input", () => syncSliderToInput(sandSlider, sandInput));
+    siltSlider.addEventListener("input", () => syncSliderToInput(siltSlider, siltInput));
+    claySlider.addEventListener("input", () => syncSliderToInput(claySlider, clayInput));
+    sandInput.addEventListener("input", () => syncInputToSlider(sandInput, sandSlider));
+    siltInput.addEventListener("input", () => syncInputToSlider(siltInput, siltSlider));
+    clayInput.addEventListener("input", () => syncInputToSlider(clayInput, claySlider));
+
+    gravelToggle.addEventListener("change", () => {
+      gravelPanel.classList.toggle("hidden", !gravelToggle.checked);
+      updateClassifierUI();
+    });
+    gravelInput.addEventListener("input", updateClassifierUI);
+
+    document.getElementById("autoBalanceBtn").addEventListener("click", () => {
+      let s = Math.max(0, parseFloat(sandInput.value) || 0);
+      let si = Math.max(0, parseFloat(siltInput.value) || 0);
+      let c = Math.max(0, parseFloat(clayInput.value) || 0);
+      const sum = s + si + c;
+      if (sum <= 0) { s = 40; si = 40; c = 20; }
+      else {
+        s = Math.round((s / sum) * 100);
+        si = Math.round((si / sum) * 100);
+        c = Math.max(0, 100 - s - si);
+      }
+      sandInput.value = sandSlider.value = s;
+      siltInput.value = siltSlider.value = si;
+      clayInput.value = claySlider.value = c;
+      updateClassifierUI();
+      showToast("Balanced percentages to 100%.");
+    });
+
+    document.getElementById("presetLoamBtn").addEventListener("click", () => {
+      sandInput.value = sandSlider.value = 40;
+      siltInput.value = siltSlider.value = 40;
+      clayInput.value = claySlider.value = 20;
+      gravelToggle.checked = false;
+      gravelPanel.classList.add("hidden");
+      updateClassifierUI();
+    });
+
+    document.getElementById("testInvalidBtn").addEventListener("click", () => {
+      sandInput.value = 50; sandSlider.value = 50;
+      siltInput.value = 40; siltSlider.value = 40;
+      clayInput.value = 20; claySlider.value = 20;
+      updateClassifierUI();
+      showToast("Demo: validation caught total = 110%.", true);
+    });
+
+    document.getElementById("addSampleBtn").addEventListener("click", () => {
+      let sand = parseFloat(sandInput.value);
+      let silt = parseFloat(siltInput.value);
+      let clay = parseFloat(clayInput.value);
+      if (gravelToggle.checked) {
+        const sum = sand + silt + clay;
+        if (sum > 0) {
+          sand = (sand / sum) * 100;
+          silt = (silt / sum) * 100;
+          clay = (clay / sum) * 100;
+        }
+      }
+      const check = validatePercentages(sand, silt, clay);
+      if (!check.valid) return showToast(check.message, true);
+      const rawId = document.getElementById("sampleIdInput").value.trim();
+      const id = rawId || `Sample-${records.length + 1}`;
+      const texture = classifyUSDASoil(sand, silt, clay);
+      records.push({ id, sand, silt, clay, texture, source: "Manual" });
+      persistRecords();
+      renderHistory();
+      document.getElementById("sampleIdInput").value = "";
+      showToast(`Saved ${id} → ${texture}`);
+    });
+
+    // Pointer interaction on triangle
+    let isDragging = false;
+    function pickFromPointer(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((evt.clientX - rect.left) / rect.width) * W;
+      const y = ((evt.clientY - rect.top) / rect.height) * H;
+      const soil = xyToSoil(x, y);
+      if (!soil) return;
+      sandInput.value = sandSlider.value = soil.sand;
+      siltInput.value = siltSlider.value = soil.silt;
+      clayInput.value = claySlider.value = soil.clay;
+      updateClassifierUI();
+    }
+    canvas.addEventListener("pointerdown", e => { isDragging = true; pickFromPointer(e); });
+    window.addEventListener("pointermove", e => { if (isDragging) pickFromPointer(e); });
+    window.addEventListener("pointerup", () => { isDragging = false; });
+
+    // =========================================================================
+    // 5. BATCH IMPORT
+    // =========================================================================
+    const DEMO_BATCH = `# Sample Soil Particle-Size Data for AE-201L OEL Testing
+# Format: SampleID, Sand%, Silt%, Clay%
+S-01, 90, 6, 4
+S-02, 82, 12, 6
+S-03, 65, 22, 13
+S-04, 40, 40, 20
+S-05, 18, 62, 20
+S-06, 5, 88, 7
+S-07, 55, 18, 27
+S-08, 32, 35, 33
+S-09, 10, 56, 34
+S-10, 50, 10, 40
+S-11, 8, 46, 46
+S-12, 20, 25, 55
+S-13, 33.33, 33.33, 33.34
+BAD-1, 50, 40, 20
+BAD-2, -10, 60, 50
+BAD-3, abc, 40, 60`;
+
+    document.getElementById("loadSampleBatchBtn").addEventListener("click", () => {
+      document.getElementById("batchTextarea").value = DEMO_BATCH;
+      showToast("Loaded 16-row demo dataset (13 valid + 3 invalid).");
+    });
+
+    document.getElementById("batchFileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById("batchTextarea").value = ev.target.result;
+        showToast(`Loaded file: ${file.name}`);
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("processBatchBtn").addEventListener("click", () => {
+      const text = document.getElementById("batchTextarea").value;
+      const lines = text.split(/\r?\n/);
+      const tbody = document.getElementById("batchResultsBody");
+      tbody.innerHTML = "";
+      let validCount = 0;
+      let errCount = 0;
+
+      lines.forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#")) return;
+        const parts = line.split(",");
+        const tr = document.createElement("tr");
+        if (parts.length !== 4) {
+          tr.className = "bg-rose-50/60";
+          tr.innerHTML = `<td class="px-3 py-2 font-mono text-xs">Line ${idx + 1}</td><td class="px-3 py-2 text-right">-</td><td class="px-3 py-2 text-right">-</td><td class="px-3 py-2 text-right">-</td><td class="px-3 py-2 text-rose-700 text-xs">Skipped: expected 4 columns</td><td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-800">Error</span></td>`;
+          tbody.appendChild(tr);
+          errCount++;
+          return;
+        }
+        const id = parts[0].trim();
+        const s = Number(parts[1].trim());
+        const si = Number(parts[2].trim());
+        const c = Number(parts[3].trim());
+        const check = validatePercentages(s, si, c);
+        if (!check.valid) {
+          tr.className = "bg-rose-50/60";
+          tr.innerHTML = `<td class="px-3 py-2 font-medium">${escapeHtml(id)}</td><td class="px-3 py-2 text-right">${isNaN(s) ? "-" : s.toFixed(2)}</td><td class="px-3 py-2 text-right">${isNaN(si) ? "-" : si.toFixed(2)}</td><td class="px-3 py-2 text-right">${isNaN(c) ? "-" : c.toFixed(2)}</td><td class="px-3 py-2 text-rose-700 text-xs">${escapeHtml(check.message)}</td><td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-800">Rejected</span></td>`;
+          tbody.appendChild(tr);
+          errCount++;
+          return;
+        }
+        const cls = classifyUSDASoil(s, si, c);
+        records.push({ id, sand: s, silt: si, clay: c, texture: cls, source: "Batch" });
+        tr.innerHTML = `<td class="px-3 py-2 font-medium">${escapeHtml(id)}</td><td class="px-3 py-2 text-right">${s.toFixed(2)}</td><td class="px-3 py-2 text-right">${si.toFixed(2)}</td><td class="px-3 py-2 text-right">${c.toFixed(2)}</td><td class="px-3 py-2 font-semibold text-[#1b4332]">${cls}</td><td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">Valid</span></td>`;
+        tbody.appendChild(tr);
+        validCount++;
+      });
+
+      document.getElementById("batchResultsCard").classList.remove("hidden");
+      document.getElementById("batchSummaryText").textContent = `${validCount} valid sample(s) added to Session History, ${errCount} invalid row(s) rejected.`;
+      persistRecords();
+      renderHistory();
+      showToast(`Batch done: ${validCount} valid, ${errCount} rejected.`);
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 6. SESSION HISTORY & EXPORTS
+    // =========================================================================
+    function renderHistory() {
+      const badge = document.getElementById("headerCountBadge");
+      badge.textContent = `${records.length} Sample${records.length === 1 ? "" : "s"} Logged`;
+
+      const filter = document.getElementById("filterClassSelect").value;
+      const tbody = document.getElementById("historyTableBody");
+      const filtered = filter === "ALL" ? records : records.filter(r => r.texture === filter);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-8 text-center text-gray-500 text-sm">No matching samples in session history.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      filtered.forEach((rec) => {
+        const realIdx = records.indexOf(rec);
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-gray-50";
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-medium">${escapeHtml(rec.id)}</td>
+          <td class="px-3 py-2 text-right">${rec.sand.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${rec.silt.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${rec.clay.toFixed(2)}</td>
+          <td class="px-3 py-2 font-semibold text-[#1b4332]">${escapeHtml(rec.texture)}</td>
+          <td class="px-3 py-2 text-xs text-gray-500">${escapeHtml(rec.source)}</td>
+          <td class="px-3 py-2 text-right">
+            <button type="button" data-del="${realIdx}" class="del-btn text-xs text-rose-600 hover:underline font-medium">Remove</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll(".del-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.del);
+          records.splice(i, 1);
+          persistRecords();
+          renderHistory();
+        });
+      });
+    }
+
+    document.getElementById("filterClassSelect").addEventListener("change", renderHistory);
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      records = [];
+      persistRecords();
+      renderHistory();
+      showToast("Session history cleared.");
+    });
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      if (records.length === 0) return showToast("No samples to export.", true);
+      const header = "SampleID,Sand%,Silt%,Clay%,USDA_Textural_Class,Source\n";
+      const rows = records.map(r => `"${r.id.replace(/"/g, '""')}",${r.sand.toFixed(2)},${r.silt.toFixed(2)},${r.clay.toFixed(2)},"${r.texture}","${r.source}"`).join("\n");
+      downloadFile("soil_texture_results.csv", header + rows, "text/csv;charset=utf-8");
+      showToast("Exported soil_texture_results.csv");
+    });
+
+    document.getElementById("exportTxtBtn").addEventListener("click", () => {
+      if (records.length === 0) return showToast("No samples to export.", true);
+      const line = "=".repeat(72);
+      const sep = "-".repeat(72);
+      let out = `${line}\nUSDA SOIL TEXTURE CLASSIFICATION RESULTS\nAE-201L: Computer Programming Lab | UET Peshawar\n${line}\n\n`;
+      out += `${"Sample ID".padEnd(12)} ${"Sand%".padStart(8)} ${"Silt%".padStart(8)} ${"Clay%".padStart(8)}  USDA Textural Class\n${sep}\n`;
+      records.forEach(r => {
+        out += `${r.id.padEnd(12)} ${r.sand.toFixed(2).padStart(8)} ${r.silt.toFixed(2).padStart(8)} ${r.clay.toFixed(2).padStart(8)}  ${r.texture}\n`;
+      });
+      out += `${sep}\nTotal Valid Samples Classified: ${records.length}\n`;
+      downloadFile("soil_texture_results.txt", out, "text/plain;charset=utf-8");
+      showToast("Exported soil_texture_results.txt");
+    });
+
+    // =========================================================================
+    // 7. REFERENCE TABLE & 5,151-POINT VERIFICATION
+    // =========================================================================
+    function populateReference() {
+      const refBody = document.getElementById("refTableBody");
+      const filterSelect = document.getElementById("filterClassSelect");
+      USDA_CLASSES.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.name;
+        opt.textContent = c.name;
+        filterSelect.appendChild(opt);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-semibold text-[#1b4332] whitespace-nowrap">
+            <span class="inline-block w-3 h-3 rounded-sm mr-2 align-middle border border-gray-300" style="background:${c.color}"></span>${c.name}
+          </td>
+          <td class="px-3 py-2 text-gray-600 whitespace-nowrap">${c.group}</td>
+          <td class="px-3 py-2 font-mono text-xs text-gray-800">${c.rule}</td>
+          <td class="px-3 py-2 text-gray-600 text-xs">${c.note}</td>`;
+        refBody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("runVerifyBtn").addEventListener("click", () => {
+      const counts = {};
+      let unclassified = 0;
+      let total = 0;
+      for (let sand = 0; sand <= 100; sand++) {
+        for (let silt = 0; silt <= 100 - sand; silt++) {
+          const clay = 100 - sand - silt;
+          const cls = classifyUSDASoil(sand, silt, clay);
+          counts[cls] = (counts[cls] || 0) + 1;
+          if (cls === "Unclassified") unclassified++;
+          total++;
+        }
+      }
+      const out = document.getElementById("verifyOutputBox");
+      out.classList.remove("hidden");
+      const gridItems = Object.keys(counts).sort().map(k =>
+        `<div class="bg-white rounded border border-emerald-200 px-2.5 py-1.5 flex justify-between text-xs"><span class="font-medium">${k}</span><span class="font-mono font-bold text-[#1b4332]">${counts[k]}</span></div>`
+      ).join("");
+      out.innerHTML = `
+        <p class="font-bold mb-2">Verified ${total.toLocaleString()} integer points &bull; ${Object.keys(counts).length} classes covered &bull; ${unclassified} unclassified points.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">${gridItems}</div>`;
+    });
+
+    // =========================================================================
+    // 8. TAB NAVIGATION & INIT
+    // =========================================================================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-panel").forEach(panel => {
+          panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    // Initialize app
+    buildBaseTriangle();
+    populateReference();
+    updateClassifierUI();
+    renderHistory();
+  </script>
+</body>
+</html>
